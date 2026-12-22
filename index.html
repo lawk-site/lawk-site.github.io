@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Night Watcher // Hub</title>
+  <style>
+    :root {
+      --bg: #060608;
+      --panel: #0d0d12;
+      --panel-2: #14141c;
+      --border: #262632;
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.16);
+      --drawer-w: 300px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(6, 6, 8, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      font-size: 14px;
+    }
+
+    .btn {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn:hover, .btn.active {
+      border-color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .btn.primary {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.68);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: var(--drawer-w);
+      height: 100vh;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      z-index: 50;
+      padding: 20px 16px;
+      transform: translateX(-100%);
+      transition: transform 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .drawer.open { transform: translateX(0); }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-item {
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .nav-item:hover { color: var(--text); background: var(--panel-2); }
+    .nav-item.active {
+      color: var(--text);
+      background: var(--red-soft);
+      border-color: var(--red);
+    }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 18px;
+    }
+
+    .tag { color: var(--red); font-size: 12px; margin-bottom: 8px; }
+    h1 { font-size: 25px; margin-bottom: 8px; }
+    .sub { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 18px; }
+
+    .filters, .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card span.cat { color: var(--red); font-size: 11px; text-transform: uppercase; }
+    .card h3 { font-size: 15px; }
+    .card p { color: var(--muted); font-size: 12.5px; line-height: 1.55; }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    input, select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 13px;
+    }
+
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      overflow-x: auto;
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: #e4e4e7;
+      margin-top: 12px;
+    }
+
+    .notice {
+      border-left: 3px solid var(--red);
+      background: var(--bg);
+      padding: 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: #e4e4e7;
+      line-height: 1.65;
+    }
+
+    .drawer-foot {
+      margin-top: auto;
+      font-size: 12px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <button class="btn" id="openDrawer">☰ Drawer</button>
+      <span>THE NIGHT WATCHER</span>
+    </div>
+    <button class="btn" onclick="switchTab('home')">Hub</button>
+  </header>
+
+  <div class="backdrop" id="backdrop"></div>
+
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <strong>Drawer</strong>
+      <button class="btn" id="closeDrawer">✕</button>
+    </div>
+    <button class="nav-item active" data-tab="home"><span>01 / Hub</span><span>→</span></button>
+    <button class="nav-item" data-tab="game"><span>02 / Game</span><span>→</span></button>
+    <button class="nav-item" data-tab="ai"><span>03 / AI</span><span>→</span></button>
+    <button class="nav-item" data-tab="scripts"><span>04 / Script AI</span><span>→</span></button>
+    <button class="nav-item" data-tab="domain"><span>05 / thenightwatcher.com</span><span>→</span></button>
+    <div class="drawer-foot">@thenightwatcher_1<br />Darkness of Night</div>
+  </aside>
+
+  <main class="container">
+    <section class="section active" id="tab-home">
+      <div class="panel">
+        <div class="tag">[HUB ONLINE]</div>
+        <h1>The Night Watcher</h1>
+        <p class="sub">Open the drawer freely to jump between horror/mind/fun games, multi-language AI, Script AI, and thenightwatcher.com.</p>
+        <div class="filters">
+          <button class="btn" onclick="switchTab('game')">Game</button>
+          <button class="btn" onclick="switchTab('ai')">AI</button>
+          <button class="btn" onclick="switchTab('scripts')">Script AI</button>
+          <button class="btn primary" onclick="switchTab('domain')">thenightwatcher.com</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tab-game">
+      <div class="panel">
+        <div class="tag">[GAME VAULT]</div>
+        <h1>Horror, Mind &amp; Fun Games</h1>
+        <p class="sub">Filter by type and include your own game ideas.</p>
+        <div class="filters">
+          <button class="btn active" onclick="filterGames('all', this)">All</button>
+          <button class="btn" onclick="filterGames('horror', this)">Horror</button>
+          <button class="btn" onclick="filterGames('mind', this)">Mind</button>
+          <button class="btn" onclick="filterGames('fun', this)">Fun</button>
+        </div>
+        <div class="grid" id="gameGrid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="tab-ai">
+      <div class="panel">
+        <div class="tag">[AI DIRECTORY]</div>
+        <h1>Multi-Language &amp; Multi-Skill AI</h1>
+        <p class="sub">Chat-ready profiles for different languages and tasks (connect your preferred chat provider or API key separately).</p>
+        <div class="row">
+          <select id="aiLang" onchange="renderAI()">
+            <option value="all">All Languages</option>
+            <option value="ku">Kurdish (Badini / Sorani)</option>
+            <option value="en">English</option>
+            <option value="de">German</option>
+            <option value="ar">Arabic</option>
+          </select>
+          <select id="aiSkill" onchange="renderAI()">
+            <option value="all">All Skills</option>
+            <option value="chat">Conversation</option>
+            <option value="code">Code &amp; Logic</option>
+            <option value="story">Horror &amp; Lore</option>
+          </select>
+        </div>
+        <div class="grid" id="aiGrid"></div>
+      </div>
+    </section>
+
+    <section class="section" id="tab-scripts">
+      <div class="panel">
+        <div class="tag">[SCRIPT AI STUDIO]</div>
+        <h1>AI Script Builder</h1>
+        <p class="sub">Describe what kind of clean Lua/Luau script you want—it generates a structured template instead of a raw executor wrapper.</p>
+        <div class="row">
+          <input id="scriptPrompt" type="text" placeholder="Example: clean dash system with cooldown and red trail" />
+          <select id="scriptStyle">
+            <option value="clean">Clean &amp; Modular</option>
+            <option value="horror">Horror Lighting / Sound</option>
+            <option value="ui">Minimal UI Toggle</option>
+          </select>
+        </div>
+        <div class="filters">
+          <button class="btn primary" onclick="generateScript()">Generate Script</button>
+          <button class="btn" onclick="copyScript()">Copy</button>
+        </div>
+        <pre id="scriptOutput">-- Select a style and click Generate Script.</pre>
+      </div>
+    </section>
+
+    <section class="section" id="tab-domain">
+      <div class="panel">
+        <div class="tag">[LINK // TIKTOK]</div>
+        <h1>thenightwatcher.com</h1>
+        <p class="sub">Direct entry to the official TikTok account: <strong>@thenightwatcher_1</strong></p>
+        <div class="notice">
+          <strong>Account:</strong> @thenightwatcher_1<br />
+          <strong>Hub Note:</strong> Domain slot reserved for your TikTok hub. Tap below to enter the account directly.
+        </div>
+        <div class="filters" style="margin-top:16px;">
+          <a class="btn primary" href="https://www.tiktok.com/@thenightwatcher_1" target="_blank" rel="noopener">Enter @thenightwatcher_1</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const drawer = document.getElementById('drawer');
+    const backdrop = document.getElementById('backdrop');
+    const navItems = document.querySelectorAll('.nav-item');
+
+    function openDrawer() { drawer.classList.add('open'); backdrop.classList.add('open'); }
+    function closeDrawer() { drawer.classList.remove('open'); backdrop.classList.remove('open'); }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      document.getElementById('tab-' + tab)?.classList.add('active');
+      navItems.forEach(n => n.classList.toggle('active', n.dataset.tab === tab));
+      closeDrawer();
+    }
+
+    document.getElementById('openDrawer').addEventListener('click', openDrawer);
+    document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+    navItems.forEach(n => n.addEventListener('click', () => switchTab(n.dataset.tab)));
+
+    const games = [
+      { type: 'horror', title: 'Red Corridor 02:14', desc: 'Atmospheric survival & sound cues.' },
+      { type: 'horror', title: 'Your Custom Horror Idea #1', desc: 'Add your own monster mechanic & map notes.' },
+      { type: 'mind', title: 'Cipher Lock', desc: 'Logic & pattern deduction rounds.' },
+      { type: 'mind', title: 'Your Custom Mind Idea #2', desc: 'Add your own puzzle or memory twist.' },
+      { type: 'fun', title: 'Night Reflex Arena', desc: 'Fast mini-rounds with friends.' },
+      { type: 'fun', title: 'Your Custom Fun Idea #3', desc: 'Add your own party or co-op mode.' }
+    ];
+
+    function filterGames(type, btn) {
+      document.querySelectorAll('#tab-game .filters .btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      const list = type === 'all' ? games : games.filter(g => g.type === type);
+      document.getElementById('gameGrid').innerHTML = list.map(g => `
+        <div class="card">
+          <span class="cat">${g.type}</span>
+          <h3>${g.title}</h3>
+          <p>${g.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    const ais = [
+      { name: 'Watcher-KU', lang: 'ku', skill: 'chat', desc: 'Conversational assistant tuned for Kurdish phrasing.' },
+      { name: 'Watcher-Code', lang: 'en', skill: 'code', desc: 'Debugging, Luau structure, and architecture help.' },
+      { name: 'Watcher-DE', lang: 'de', skill: 'chat', desc: 'Daily German practice and vocabulary.' },
+      { name: 'Watcher-Lore', lang: 'ar', skill: 'story', desc: 'Dark narratives, hooks, and worldbuilding.' }
+    ];
+
+    function renderAI() {
+      const lang = document.getElementById('aiLang').value;
+      const skill = document.getElementById('aiSkill').value;
+      const list = ais.filter(a => (lang === 'all' || a.lang === lang) && (skill === 'all' || a.skill === skill));
+      document.getElementById('aiGrid').innerHTML = list.map(a => `
+        <div class="card">
+          <span class="cat">${a.lang.toUpperCase()} · ${a.skill}</span>
+          <h3>${a.name}</h3>
+          <p>${a.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function generateScript() {
+      const prompt = (document.getElementById('scriptPrompt').value || 'custom mechanic').trim();
+      const style = document.getElementById('scriptStyle').value;
+      const out = `-- Generated by Night Watcher Script AI (${style})
+-- Request: ${prompt}
+local Config = { Cooldown = 1.5, Enabled = true }
+
+local function run(player)
+    if not Config.Enabled then return end
+    print("[NW Script AI] Running for", player.Name, "->", "${prompt.replace(/"/g, '')}")
+end
+
+return { Config = Config, run = run }`;
+      document.getElementById('scriptOutput').textContent = out;
+    }
+
+    function copyScript() {
+      const txt = document.getElementById('scriptOutput').textContent;
+      navigator.clipboard?.writeText(txt);
+    }
+
+    filterGames('all');
+    renderAI();
+    generateScript();
+  </script>
+</body>
+</html>
